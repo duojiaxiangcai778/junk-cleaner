@@ -35,6 +35,16 @@ ITEMS = [
         desc=r"位置 C:\Windows\Temp。系统服务和安装程序用的临时目录。可清，个别文件被系统占用时会跳过。",
     ),
     dict(
+        id="reg_dump_temp", name="导出注册表留下的废文件（纯垃圾）", category="临时文件", level="safe",
+        kind="file", paths=[r"%TEMP%\hkml*.reg", r"%TEMP%\hkcusoft*.reg", r"%TEMP%\hklm*.reg",
+                            r"%TEMP%\hkcu*.reg"],
+        desc=r"位置 %TEMP%\hkmlsoft.reg（285.9 MB）、%TEMP%\hkcusoft.reg（154.4 MB），"
+             r"实测 2026-11-21 22:52 生成，合计 440 MB。\n"
+             r"这是之前排查问题时用 regedit「导出」整份 HKEY_LOCAL_MACHINE / HKEY_CURRENT_USER "
+             r"留下的完整注册表文本副本，纯排查用的中间产物，问题早查完了，没有任何程序会读它们。\n"
+             r"✅ 纯垃圾，放心删。删了不影响注册表本身（这只是导出的文本文件，不是注册表）。",
+    ),
+    dict(
         id="thumb_cache", name="缩略图 / 图标缓存", category="临时文件", level="safe",
         kind="dir", paths=[r"%LOCALAPPDATA%\Microsoft\Windows\Explorer\thumbcache_*.db",
                            r"%LOCALAPPDATA%\Microsoft\Windows\Explorer\iconcache_*.db"],
@@ -84,8 +94,11 @@ ITEMS = [
         kind="dir", paths=[r"%LOCALAPPDATA%\EmuToolCache\_MEI*",
                            r"%LOCALAPPDATA%\AutoShutdownToolCache\_MEI*",
                            r"%LOCALAPPDATA%\Temp\_MEI*"],
-        desc=r"Python 打包成 exe（PyInstaller）的软件运行时会把内部文件解压到 _MEI****** 目录，"
-             r"正常退出会自己删，但被强杀 / 崩溃过就留下了。实测 35 个目录约 1 GB。纯垃圾。",
+        desc=r"位置 %TEMP%\_MEI* 及若干 *ToolCache 目录下（如 %TEMP%\_MEI188842\、"
+             r"%TEMP%\_MEI292562\，每个约 20~100 MB）。\n"
+             r"Python 打包成 exe（PyInstaller）的软件运行时会把内部文件解压到 _MEI****** 目录，"
+             r"正常退出会自己删，但被强杀 / 崩溃过就留下了。实测 35 个目录约 1 GB。\n"
+             r"✅ 纯垃圾，里面只有已解压的程序副本。",
     ),
 
     # ========== 回收站 ==========
@@ -228,15 +241,43 @@ ITEMS = [
         desc=r"阿里云盘客户端的缩略图和文件列表缓存。删了要重新拉一次云端列表，不影响已下载的文件。",
     ),
     dict(
-        id="zcode_cache", name="ZCode 缓存", category="应用缓存", level="safe",
+        id="zcode_cache", name="ZCode 内置浏览器缓存", category="应用缓存", level="safe",
         kind="dir", paths=[r"%APPDATA%\ZCode\session\Partitions\zcode-embedded-browser\Cache",
                            r"%APPDATA%\ZCode\session\Partitions\zcode-embedded-browser\Code Cache"],
-        desc=r"ZCode 内置浏览器的缓存。可删，不影响 ZCode 的会话记录。",
+        desc=r"位置 %APPDATA%\ZCode\session\Partitions\zcode-embedded-browser\Cache。"
+             r"ZCode 内置浏览器的网页缓存，不是你的会话记录。可删。",
+    ),
+    dict(
+        id="zcode_workspace", name="ZCode 工作区缓存（大）", category="应用缓存", level="caution",
+        kind="dir", paths=[r"%USERPROFILE%\.zcode\workspace"],
+        desc=r"位置 %USERPROFILE%\.zcode\workspace，本机实测 5.72 GB，是 .zcode 里最大的一块"
+             r"（另有 %USERPROFILE%\.zcode\cli 1.90 GB 是程序本体，别删）。\n"
+             r"这是 ZCode 编辑器给每个打开过的工程建的索引 / 缓存 / 临时工作副本。\n"
+             r"删了 ZCode 下次打开工程会重新建索引（大工程要等一会儿），但不丢你的代码和会话。\n"
+             r"默认不勾：属于「删了能省很多、但要等重建」的类型，自己决定。",
+    ),
+    dict(
+        id="trae_modulardata", name="TRAE SOLO 模块数据", category="应用缓存", level="caution",
+        kind="dir", paths=[r"%APPDATA%\TRAE SOLO CN\ModularData"],
+        desc=r"位置 %APPDATA%\TRAE SOLO CN\ModularData，本机实测 3.38 GB。\n"
+             r"TRAE（AI 编程 IDE）的数据模块，里面是模型运行时、扩展依赖、日志的混合体。\n"
+             r"删了 TRAE 下次启动会重新解压/下载依赖（要联网、要等），但不丢项目和设置。\n"
+             r"⚠️ TRAE 正在运行时会大量文件被占用，建议关掉 TRAE 再清。默认不勾。",
+    ),
+    dict(
+        id="dsh_backup", name="DSH 桌面端备份（禁止清理）", category="应用缓存", level="view",
+        kind="dir", paths=[r"%LOCALAPPDATA%\dsh-backup"],
+        desc=r"位置 %LOCALAPPDATA%\dsh-backup，本机实测 3.41 GB。\n"
+             r"这是 DSH Desktop 每次升级前自动做的整份回退备份（如 20261117-pre-0.14.0），"
+             r"升级翻车时用它回滚。\n"
+             r"⚠️ 绝对不能当垃圾清 —— 清了就失去升级回退能力，而且里面含你的会话/配置快照。"
+             r"只展示不清理。真要省空间，等你确认新版本稳定后手动删最旧的那个子目录。",
     ),
     dict(
         id="dsh_cache", name="DSH 桌面端缓存（禁止清理）", category="应用缓存", level="view",
         kind="dir", paths=[r"%APPDATA%\dsh-desktop\Cache", r"%APPDATA%\dsh-desktop\Code Cache"],
-        desc=r"DSH Desktop 的网页缓存。v2.3.0 起改成「不动」：这 200 多 MB 清了也没多少收益，"
+        desc=r"位置 %APPDATA%\dsh-desktop\Cache。DSH Desktop 的网页缓存。"
+             r"v2.3.0 起改成「不动」：这 200 多 MB 清了也没多少收益，"
              r"而 DSH 运行中清它的 Cache 会失败、还可能让界面重载，"
              r"连带把它整个数据目录（harness / profiles / 插件 / 会话）划进危险区不值当。"
              r"只展示，不清理。",
@@ -300,9 +341,16 @@ ITEMS = [
     dict(
         id="android_avd", name="Android 模拟器镜像（AVD）", category="需谨慎", level="caution",
         kind="dir", paths=[r"%USERPROFILE%\.android\avd"],
-        desc=r"位置 %USERPROFILE%\.android\avd。Android Studio 建的虚拟手机镜像，实测 5.6 GB。"
-             r"你要用 Android Studio 调试 App 就得留着；只是以前装过 Android Studio 现在不用了，"
-             r"整个清掉能省一大块。清之前先在 Android Studio 的 Device Manager 里确认。",
+        desc=r"位置 %USERPROFILE%\.android\avd（本机 = C:\Users\Administrator\.android\avd）。\n"
+             r"这是 Android Studio 的「虚拟手机」硬盘镜像，每个 .avd 目录就是一台虚拟手机，"
+             r"里面装着系统和你装进去的 App，不是缓存。本机实测 3 台共 5.63 GB：\n"
+             r"  · rd_smoke.avd  2.59 GB（android-34 x86_64）建于 2026-09-26\n"
+             r"  · skland34.avd  3.04 GB（森空岛切号测试用，android-34）建于 2026-10-25\n"
+             r"  · wlytest.avd   0 GB（空壳，只有配置没镜像）\n"
+             r"判断标准：你还要不要用 Android Studio 调试 App / 跑安卓模拟器？\n"
+             r"  · 不用了 → 整个删掉，省 5.63 GB，以后要重建几分钟的事\n"
+             r"  · 还在用 → 留着，或在 Android Studio 的 Device Manager 里逐个删\n"
+             r"注意：本机 Android SDK 目录基本是空的，说明这些镜像是当时临时建的。",
     ),
     dict(
         id="search_index", name="Windows 搜索索引", category="需谨慎", level="caution",
@@ -330,20 +378,30 @@ ITEMS = [
     dict(
         id="vss_restore", name="系统还原点", category="需谨慎", level="caution",
         kind="vss", paths=[],
-        desc=r"Windows 系统保护自动拍的系统快照，出问题能回滚到这个状态。"
-             r"这是 C 盘最大的单个可清项。删掉就彻底失去回滚能力 —— 你要是从不用系统还原，清了最划算。",
+        desc=r"位置：不在普通目录里，是 Windows 用卷影副本（VSS）在 C 盘划出的隐藏区域，"
+             r"用 vssadmin 只能看到/删除，资源管理器里找不到。开启位置：控制面板 → 系统 → "
+             r"系统保护 → 配置。\n"
+             r"里面是系统保护自动拍的 C 盘快照，驱动装坏、更新翻车、误删系统文件时能整体回滚回去，"
+             r"是这台机器唯一的「后悔药」。本机实测 3 个点共 21.1 GB（11-09 / 11-18 / 11-23）。\n"
+             r"删掉就彻底失去回滚能力，只能靠重装。真要省空间，建议只删旧的、留最新一个；"
+             r"或者把配额从 30 GB 降到 5 GB（vssadmin resize shadowstorage），系统会自动只留最新的。",
     ),
     dict(
         id="package_cache", name="VS / 安装程序包缓存", category="需谨慎", level="caution",
         kind="dir", paths=[r"C:\ProgramData\Package Cache"],
-        desc=r"Visual Studio、SDK 等安装器留下的原始安装包。删了省空间，但以后修复安装或卸载"
-             r"对应软件时，安装器会要求你重新提供安装包。",
+        desc=r"位置 C:\ProgramData\Package Cache。装 Visual Studio、Windows SDK、"
+             r".NET 运行时、VC++ 运行库时，安装器把原始安装包（.msi/.vsix/.cab）存在这里当缓存。\n"
+             r"删了省空间，但以后想【修复】或【卸载】这些软件时，安装器找不到源包，会弹窗要求你"
+             r"重新提供安装包，严重时卸载失败、只能手动清注册表。\n"
+             r"只在你确定近期不折腾 VS/SDK 时清。清之前先看这里面有哪些软件的版本号。",
     ),
     dict(
         id="uwp_packages", name="UWP 应用数据", category="需谨慎", level="caution",
         kind="dir", paths=[r"%LOCALAPPDATA%\Packages\*\LocalCache"],
-        desc=r"微软商店应用（UWP）的本地缓存。只清 LocalCache 子目录相对安全，但个别应用会丢登录态"
-             r"或要重新加载数据。默认不勾，自己判断。",
+        desc=r"位置 %LOCALAPPDATA%\Packages\<应用包名>\LocalCache。微软商店应用"
+             r"（微信UWP、照片、终端、Xbox、各类 UWP 客户端）各自的本地缓存。\n"
+             r"只清 LocalCache 这一层相对安全，但个别应用会丢登录态、需要重新登录，"
+             r"或要重新加载离线数据。默认不勾，自己判断。",
     ),
     dict(
         id="wps_data", name="WPS Office 数据（D 盘）", category="需谨慎", level="caution",
@@ -356,6 +414,67 @@ ITEMS = [
         kind="dir", paths=[],
         desc=r"D:\D\腾讯管家 整个目录，是程序本体 + 日志。要省空间就在控制面板卸载，"
              r"直接删目录会留一堆注册表残渣和开机启动项。这里只展示不清理。",
+    ),
+
+    # ========== 游戏与模拟器残留（v2.3.3 新增，来源：2026-11-10 D 盘全盘盘点） ==========
+    dict(
+        id="hg_update_stage", name="鹰角启动器更新暂存（明日方舟）", category="游戏与模拟器残留", level="safe",
+        kind="dir", paths=[r"D:\E\鹰角\Hypergryph Launcher\games\Arknights\_Hg_DeltaTemp",
+                           r"D:\E\鹰角\Hypergryph Launcher\games\Arknights\_Hg_ApplyStage"],
+        desc=r"明日方舟 PC 端更新时下载的增量包和解包暂存（_Hg_DeltaTemp / _Hg_ApplyStage）。"
+             r"实测 2026-08-01 那次更新留下的 4.17 GB，更新完本来就该自己删，结果一直躺着。"
+             r"删了不影响游戏启动（游戏本体在 .xel-linked-runtime 里），下次更新重新下。"
+             r"⚠️ 正好在更新的时候别清，会中断这次更新。",
+    ),
+    dict(
+        id="ld_update_pkg", name="雷电模拟器更新安装包", category="游戏与模拟器残留", level="safe",
+        kind="dir", paths=[r"D:\E\LDPlayer9\update"],
+        desc=r"雷电模拟器自我更新时下到 update 目录的完整安装包（dnupdate.exe / LDPlayerInst.exe，"
+             r"实测各 574 MB，合计 1.12 GB）。装完从不自己删。删了下个版本重新下，"
+             r"模拟器正在跑也能删（不占用）。",
+    ),
+    dict(
+        id="maa_logs", name="MAA / MaaEnd 运行日志", category="游戏与模拟器残留", level="safe",
+        kind="file", paths=[r"D:\E\MAA 作业用\debug\*.log",
+                            r"D:\E\MAA-win-x64雷电\debug\*.log",
+                            r"D:\E\MAA-win-x64-mumu\debug\*.log",
+                            r"D:\E\MaaEnd-win\debug\*.log",
+                            r"D:\E\MaaEnd-win\debug\cpp-algo\debug\*.log"],
+        desc=r"明日方舟挂机工具 MAA / MaaEnd 的 debug 日志和轮转备份（asst.log、asst.bak.log、maafw.log…）。"
+             r"实测接近 500 MB，三套 MAA 各堆一份。只有排查「点错了 / 识别失败」时才看，平时纯垃圾。"
+             r"MAA 正在跑时个别文件被占用会自动跳过，不影响其它文件。",
+    ),
+    dict(
+        id="emu_export_logs", name="MuMu 模拟器导出日志", category="游戏与模拟器残留", level="safe",
+        kind="file", paths=[r"D:\E\MuMu Player 12\vms\*\data\exportLogs\*.log"],
+        desc=r"MuMu 每个实例 data\exportLogs 下的运行日志（global_manager.log 等），实测 20 MB。"
+             r"只有点「导出诊断包」时才看这些，平时没用。可删。",
+    ),
+    dict(
+        id="ld_logs", name="雷电模拟器日志", category="游戏与模拟器残留", level="safe",
+        kind="file", paths=[r"D:\E\LDPlayer9\log\*.log", r"D:\E\LDPlayer9\crash_copyx86\*.log"],
+        desc=r"雷电模拟器的运行日志和崩溃日志（ldhelper.log / ldpartner.log / leidian0.log），"
+             r"实测约 28 MB，里面有 100 多天没动过的旧日志。删了不影响模拟器启动。",
+    ),
+    dict(
+        id="ue4ss_crashdmp", name="影之刃零 ue4ss 崩溃转储", category="游戏与模拟器残留", level="safe",
+        kind="file", paths=[r"D:\E\steam\steamapps\common\PBZ\platform\steam\ue4ss\crash_*.dmp"],
+        desc=r"影之刃零的 UE4SS（mod 加载器）崩溃时写下的内存转储，每个约 37 MB，实测 3 个共 113 MB。"
+             r"只有开发者分析崩溃原因才用得上，玩家直接删。不影响存档、不影响已装的 mod。",
+    ),
+    dict(
+        id="emu_old_exe", name="模拟器 / Steam 旧主程序备份", category="游戏与模拟器残留", level="safe",
+        kind="file", paths=[r"D:\E\steam\steam.exe.old",
+                            r"D:\E\MuMu Player 12\nx_main\MuMuNxUpdater.exe.bak"],
+        desc=r"Steam 自我更新后留下的 steam.exe.old（5.5 MB）和 MuMu 更新器被新版本替换下来的 "
+             r"MuMuNxUpdater.exe.bak（20 MB）。都是升级过程中的备份，新版早已生效，删了没事。",
+    ),
+    dict(
+        id="qqpcmgr_bak", name="腾讯管家更新备份（D 盘）", category="游戏与模拟器残留", level="safe",
+        kind="file", paths=[r"D:\D\腾讯管家\QQPCMgr\*\FileGroupUpdate\SectionsBackup\*\*.bak_*",
+                            r"D:\D\腾讯管家\QQPCMgr\*\QMTrayPlugin\*\*.bak_*"],
+        desc=r"腾讯管家每次自动更新时，把要被替换的 dll / dat / rcc 备份成 *.bak_ 丢在 SectionsBackup 里，"
+             r"实测 40 个文件 46 MB。管家自己没有回滚入口，这些就是死文件。可删。",
     ),
 
     # ========== 只看（不动） ==========

@@ -1,4 +1,4 @@
-# -*- coding: utf-8 -*-
+﻿# -*- coding: utf-8 -*-
 """
 磁盘垃圾清理 —— 界面入口。
 
@@ -31,7 +31,7 @@ import chatdata                        # noqa: E402
 import aitrash                         # noqa: E402
 
 APP_NAME = "磁盘垃圾清理"
-VERSION = "2.3.2"
+VERSION = "2.4.0"
 
 # 用户的勾选偏好落盘，下次打开还是上次那套（自动退出 / 强制清理）
 CFG_PATH = os.path.join(
@@ -83,7 +83,7 @@ F_TAB = (FONT_UI, 10)
 F_BODY = (FONT_UI, 10)
 F_SMALL = (FONT_UI, 9)
 
-LEVEL_TEXT = {"safe": "可清理", "caution": "需确认", "view": "不动"}
+LEVEL_TEXT = {"safe": "✅ 纯垃圾", "caution": "⚠ 需确认", "view": "— 不动"}
 LEVEL_COLOR = {"safe": OK, "caution": WARN, "view": INK3}
 
 GB = 1024 ** 3
@@ -301,20 +301,23 @@ class App(tk.Tk):
         style.configure("Vertical.TScrollbar", background=PANEL2, troughcolor=BG,
                         borderwidth=0, arrowsize=12, width=10)
 
-        cols = ("check", "name", "size", "level", "cat")
+        cols = ("check", "name", "size", "level", "loc", "cat")
         self.tree = ttk.Treeview(wrap, columns=cols, show="headings",
                                  selectmode="browse")
         self.tree.heading("check", text="")
         self.tree.heading("name", text="项目", anchor="w")
         self.tree.heading("size", text="占用", anchor="e")
         self.tree.heading("level", text="处理建议", anchor="w")
+        self.tree.heading("loc", text="实际位置", anchor="w")
         self.tree.heading("cat", text="来源 / 分类", anchor="w")
 
         self.tree.column("check", width=40, minwidth=40, stretch=False, anchor="center")
-        self.tree.column("name", width=520, minwidth=240, stretch=True, anchor="w")
-        self.tree.column("size", width=105, minwidth=80, stretch=False, anchor="e")
-        self.tree.column("level", width=90, minwidth=80, stretch=False, anchor="w")
-        self.tree.column("cat", width=250, minwidth=120, stretch=False, anchor="w")
+        # v2.4.0：项目列不再吃掉全部富余宽度，把空间让给新增的「实际位置」列
+        self.tree.column("name", width=330, minwidth=200, stretch=True, anchor="w")
+        self.tree.column("size", width=92, minwidth=72, stretch=False, anchor="e")
+        self.tree.column("level", width=104, minwidth=92, stretch=False, anchor="w")
+        self.tree.column("loc", width=330, minwidth=180, stretch=True, anchor="w")
+        self.tree.column("cat", width=170, minwidth=110, stretch=False, anchor="w")
 
         vsb = ttk.Scrollbar(wrap, orient="vertical", command=self.tree.yview)
         self.tree.configure(yscrollcommand=vsb.set)
@@ -770,6 +773,28 @@ class App(tk.Tk):
         return rows, stat
 
     # ---------------- 渲染 ----------------
+    @staticmethod
+    def _short_path(paths):
+        """把清理项的 paths 压成一行可读的「实际位置」，用于列表里的「实际位置」列。
+
+        v2.4.0 新增。目的：让用户不点开详情也能一眼看到这东西到底在哪个目录，
+        尤其 VSS / DISM 这类没有 paths 的项，直接给固定说明。
+        """
+        if not paths:
+            return ""
+        out = []
+        for p in paths[:2]:
+            try:
+                real = os.path.expandvars(p)
+            except Exception:
+                real = p
+            # 环境变量没展开成功（比如不存在）就原样显示，别丢信息
+            out.append(real)
+        txt = "  |  ".join(out)
+        if len(paths) > 2:
+            txt += "  等 %d 处" % len(paths)
+        return txt
+
     def render_rows(self):
         self.tree.delete(*self.tree.get_children())
         self.rows.clear()
@@ -785,7 +810,8 @@ class App(tk.Tk):
                 mark = "—"
             self.tree.insert("", "end", iid=r["id"], tags=(r["level"],), values=(
                 mark, r["name"], fmt_size(r["size"]),
-                LEVEL_TEXT.get(r["level"], ""), r["category"],
+                LEVEL_TEXT.get(r["level"], ""), self._short_path(r.get("paths")),
+                r["category"],
             ))
             self.rows[r["id"]] = r
         if rows:

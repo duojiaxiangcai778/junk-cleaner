@@ -1,5 +1,38 @@
 # CHANGELOG
 
+## v2.3.3 — 2026-11-11
+
+### 新增分类「游戏与模拟器残留」8 项（来源：2026-11-10 D 盘满了之后的实盘盘点）
+
+D 盘 653 GB 只剩 0.08 GB，全盘扫完发现散落日志只占 1.27 GB，但有几块**大垃圾**一直在长，
+以前的清单碰不到它们（都在游戏 / 模拟器目录里，不是常见的 %TEMP% / AppData 路径）：
+
+| id | 项 | 实测 |
+|---|---|---|
+| `hg_update_stage` | 鹰角启动器更新暂存（`_Hg_DeltaTemp` / `_Hg_ApplyStage`） | **4.17 GB**（2026-08-01 那次更新留下的增量包） |
+| `ld_update_pkg` | 雷电模拟器更新安装包（`LDPlayer9\update`） | **1.12 GB**（dnupdate.exe + LDPlayerInst.exe 各 574 MB） |
+| `maa_logs` | MAA / MaaEnd 运行日志（三套 MAA + MaaEnd 的 debug\*.log） | 约 500 MB |
+| `emu_export_logs` | MuMu 每实例 `data\exportLogs\*.log` | 20 MB |
+| `ld_logs` | 雷电 `log\*.log` + `crash_copyx86\*.log` | 28 MB |
+| `ue4ss_crashdmp` | 影之刃零 ue4ss `crash_*.dmp` | 113 MB（3 个） |
+| `emu_old_exe` | `steam.exe.old` + `MuMuNxUpdater.exe.bak` | 25.6 MB |
+| `qqpcmgr_bak` | 腾讯管家 `SectionsBackup\**\*.bak_*` | 46 MB（40 个） |
+
+全部 `level="safe"`（可清理、默认勾）；只动日志 / 旧安装包 / 崩溃转储 / 升级备份，
+不碰游戏本体、模拟器虚拟磁盘（`vms`）、mod、存档。`hg_update_stage` 的说明里写明「正在更新时别清」。
+
+### 改：只动 junk_items.py
+
+沿用原有约定，`main.py` 只同步把 `VERSION` 2.3.2 → 2.3.3。
+
+### 验证（真实环境，2026-11-11 00:30）
+
+- `python src\selftest_guard.py` → **66 通过 / 0 失败**（新 8 项命中路径受保护命中 0）
+- 重新打包 `垃圾清理工具.exe`（11.6 MB，00:30:39），启动后标题栏与界面右下角均显示 **v2.3.3**
+- 真实环境验证新项可见：往 `D:\E\MAA 作业用\debug\` 丢一个 400 MB 假日志 → 重启软件自动扫描，
+  列表出现「MAA / MaaEnd 运行日志 · 401.7 MB · 可清理 · 游戏与模拟器残留」且默认已勾选；
+  验证完删掉假文件（复查 D 盘剩余回到 6.33 GB）
+
 ## v2.3.2 — 2026-11-04
 
 ### 提速：删除 2 万小文件从「明显卡」到 6.61 秒
@@ -389,3 +422,52 @@ Windows 上 Python 的 `is_dir(follow_symlinks=False)` 对**目录联接（junct
 **需确认**：系统还原点、Package Cache、UWP 应用数据、WPS 数据、腾讯管家
 
 **只看**：MuMu 模拟器虚拟磁盘、雷电模拟器、鹰角、QQ 数据、Steam 游戏库
+
+
+---
+
+## v2.4.0 — 2026-11-24：加「实际位置」列，把每一项的位置摊在列表上
+
+### 改了什么
+
+**1. 新增「实际位置」列（用户核心需求）**
+旧表 4 列看不到路径，位置只藏在下方详情区。现在列表直接显示，%LOCALAPPDATA% 这类会自动展开成真实路径，
+最多显示 2 条，更多显示「等 N 处」。用户原话意思是：把位置摊出来，我自己看一眼就知道该不该删。
+
+**2. 三档标记改直白**
+可清理 / 需确认 / 不动 → ✅ 纯垃圾 / ⚠ 需确认 / — 不动
+用户要求「纯垃圾绝对删了没问题的你给标起来」。
+
+**3. 重写 4 个关键项的说明**（全部改成「位置 + 是什么 + 删了会怎样 + 怎么判断」）
+- 系统还原点 —— 写明它不在普通目录（VSS 卷影副本，资源管理器找不到），补本机 3 个点日期，给「只删旧的」和「配额降到 5GB」两个折中
+- Android 模拟器镜像 AVD —— 补 3 台镜像的名字/大小/系统/日期 + 判断标准
+- VS 安装程序包缓存 —— 写明删了会导致软件无法卸载、无法修复
+- UWP 应用数据 —— 写明会丢登录态
+
+**4. 新增 5 项**
+- reg_dump_temp 导出注册表留下的废文件 440 MB ✅纯垃圾（%TEMP%\hkmlsoft.reg + hkcusoft.reg，2026-11-21 排查时导出，无程序读取）
+- zcode_workspace ZCode 工作区缓存 5.72 GB ⚠需确认（%USERPROFILE%\.zcode\workspace）
+- trae_modulardata TRAE SOLO 模块数据 3.38 GB ⚠需确认
+- dsh_backup DSH 桌面端备份 3.41 GB — 不动（升级回退用，绝不能清）
+- zcode_cache 改名「ZCode 内置浏览器缓存」与 workspace 区分
+
+项数 66 → 72（safe 49 / caution 14 / view 9）
+
+### 起因：用户贴的截图里判断有对有错
+
+- 错：把 WinSxS(11.09GB)、Windows Installer(5.64GB) 当垃圾推荐清——前者直接删=系统报废，后者删了软件无法卸载/修复
+- 错：把 QQ 聊天内容(2.39GB) 列成垃圾——那是用户聊天记录
+- 漏：**最大的可清项** %LOCALAPPDATA%\NVIDIA\DXCache **18.33 GB / 157 文件** 完全没列出来
+
+所以本次也把这三个的说明写得不可能误删。
+
+### 验证（真实环境）
+- py_compile 两个文件 exit=0
+- selftest_guard.py 66 条断言全过，新增项不与保护路径冲突
+- PyInstaller 打包成功，成品 11.63 MB
+- 真实启动：标题「磁盘垃圾清理 v2.4.0」；六列表头确认；NVIDIA 显示 %LOCALAPPDATA%\NVIDIA\DXCache 等 2 处；AVD 显示 C:\Users\Administrator\.android\avd；系统还原点显示「系统卷影副本」标 — 不动
+- 标题统计：常见垃圾共 57 项可清 35.27 GB · 另有仅展示项 522.59 GB，默认勾 31 项/35.27 GB
+- 中间产物 build\ / __pycache__ 已清
+
+### 留痕
+工作记录\2026-11-24-v240-实际位置列与路径说明.md
