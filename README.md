@@ -227,3 +227,7 @@ F:\Python311\python.exe -m PyInstaller --noconfirm --onefile --windowed --uac-ad
 ```
 C:\Users\<用户名>\AppData\Local\DiskJunkCleaner\log\clean-YYYY-MM-DD.log
 ```
+
+## 许可
+
+本项目的原创内容按 [MIT + NO CLAUDE（MITNC-1.0）](LICENSE) 授权。第三方组件和素材仍适用各自的许可。
